@@ -132,7 +132,7 @@ URL = angleichung.CLIMATE_PULSE_URL      # neue CSV von Copernicus Climate Pulse
 FOLDER = os.environ.get("ERA5_FOLDER",
                         r"C:\Users\rafff\Documents\Wetterdaten\ERA5\Climate_Pulse")
 FILE = os.path.join(FOLDER, region.TAG_DATEI)                  # Tageswerte (global: Original)
-if region.EUROPA:            # Europa: Abweichung schon zum gewählten Bezug, kein 1850-1900
+if region.BEZUGSREIHE:       # Europa, Deutschland, Global mit Bezug: Abweichung schon fertig
     MONTHLY_OFFSETS = {m: 0.0 for m in range(1, 13)}
     SHOW_1_5_LINE = False
 PNG_FOLDER = os.path.join(FOLDER, "Grafiken")
@@ -184,7 +184,7 @@ def weich(x, y):
 # DOWNLOAD
 # =========================================================
 os.makedirs(FOLDER, exist_ok=True)
-if region.EUROPA or (os.environ.get("ERA5_OHNE_DOWNLOAD") == "1" and os.path.exists(FILE)):
+if region.BEZUGSREIHE or (os.environ.get("ERA5_OHNE_DOWNLOAD") == "1" and os.path.exists(FILE)):
     print(f"Vorhandene Daten werden genutzt:\n{FILE}")
 else:
     print("Lade aktuelle ERA5-Daten herunter...")

@@ -220,7 +220,7 @@ URL = angleichung.CLIMATE_PULSE_URL      # neue CSV von Copernicus Climate Pulse
 FOLDER = os.environ.get("ERA5_FOLDER",
                         r"C:\Users\rafff\Documents\Wetterdaten\ERA5\Climate_Pulse")
 FILE = os.path.join(FOLDER, region.TAG_DATEI)                  # Tageswerte (global: Original)
-if region.EUROPA:            # Europa: Abweichung schon zum gewählten Bezug, kein 1850-1900
+if region.BEZUGSREIHE:       # Europa, Deutschland, Global mit Bezug: Abweichung schon fertig
     MONTHLY_OFFSETS = {m: 0.0 for m in range(1, 13)}
     Y_LIMITS = None                # feste Achse gilt fürs globale Bild
     BASELINE = region.BEZUG
@@ -230,7 +230,7 @@ if region.EUROPA:            # Europa: Abweichung schon zum gewählten Bezug, ke
 # DOWNLOAD
 # =========================================================
 os.makedirs(FOLDER, exist_ok=True)
-if region.EUROPA or (os.environ.get("ERA5_OHNE_DOWNLOAD") == "1" and os.path.exists(FILE)):
+if region.BEZUGSREIHE or (os.environ.get("ERA5_OHNE_DOWNLOAD") == "1" and os.path.exists(FILE)):
     print(f"Vorhandene Daten werden genutzt:\n{FILE}")
 else:
     print("Lade aktuelle ERA5-Daten herunter...")
@@ -482,7 +482,7 @@ def erstelle(season, anzeigen=True):
 
     # Überschrift in drei Zeilen wie bei den DWD-Grafiken:
     # groß "Temperaturmittel", darunter fett "Global | Herbst", darunter normal der Bezug
-    zeile3 = (region.UNTERTITEL if region.EUROPA else
+    zeile3 = (region.UNTERTITEL if region.BEZUGSREIHE else
           "Abweichung von der vorindustriellen Zeit (1850-1900)" if BASELINE == "1850-1900"
               else f"Abweichung vom Klimamittel {BASELINE}")
     ax.set_title(zeile3, fontsize=15 * SCHRIFT, fontweight="normal", pad=8)

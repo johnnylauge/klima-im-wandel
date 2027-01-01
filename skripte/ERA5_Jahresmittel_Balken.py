@@ -119,7 +119,8 @@ SHOW_CURRENT_YEAR = True        # laufendes (unvollständiges) Jahr in der Grafi
 LAUFEND_FARBIG = True          # False = laufender Balken weiß (schraffiert); True = in der Farbe
                                 # seines Wertes (schraffiert) - der Wert ist ein Mittel und damit
                                 # schon früh mit den vollen Zeiträumen vergleichbar
-SHOW_VALUES = True              # Abweichung als Zahl im Balken an der Nulllinie
+SHOW_VALUES = False             # Abweichung als Zahl im Balken an der Nulllinie
+SHOW_ERWAERMUNG = True          # Erwärmungstrend (Endwert der LOESS-Linie) als Zeile im Info-Kasten
 SHOW_RUNNING_MEAN = True        # Gleitendes Mittel als Linie
 RUNNING_WINDOW = 5              # Fensterbreite in Jahren
 SMOOTH_LINE = True              # Linie weich statt eckig zeichnen
@@ -175,7 +176,7 @@ URL = angleichung.CLIMATE_PULSE_URL      # neue CSV von Copernicus Climate Pulse
 FOLDER = os.environ.get("ERA5_FOLDER",
                         r"C:\Users\rafff\Documents\Wetterdaten\ERA5\Climate_Pulse")
 FILE = os.path.join(FOLDER, region.TAG_DATEI)                  # Tageswerte (global: Original)
-if region.EUROPA:            # Europa: Abweichung schon zum gewählten Bezug, kein 1850-1900
+if region.BEZUGSREIHE:       # Europa, Deutschland, Global mit Bezug: Abweichung schon fertig
     MONTHLY_OFFSETS = {m: 0.0 for m in range(1, 13)}
     Y_LIMITS = None                # feste Achse gilt fürs globale Bild
     BASELINE = region.BEZUG
@@ -187,7 +188,7 @@ PNG_NAME = f"{region.STAMM}_jahreswerte" + ("_dunkel" if DUNKEL else "") + ".png
 # DOWNLOAD
 # =========================================================
 os.makedirs(FOLDER, exist_ok=True)
-if region.EUROPA or (os.environ.get("ERA5_OHNE_DOWNLOAD") == "1" and os.path.exists(FILE)):
+if region.BEZUGSREIHE or (os.environ.get("ERA5_OHNE_DOWNLOAD") == "1" and os.path.exists(FILE)):
     print(f"Vorhandene Daten werden genutzt:\n{FILE}")
 else:
     print("Lade aktuelle ERA5-Daten herunter...")
@@ -345,6 +346,18 @@ if SHOW_RUNNING_MEAN:
             label=("LOESS-Trend (30 Jahre)" if TREND == "loess30"
                        else f"{RUNNING_WINDOW}-jähriges gleitendes Mittel"), zorder=5)
 
+# Erwärmungstrend für den Info-Kasten: Wert der LOESS-Linie im letzten vollständigen Jahr gegenüber
+# 1850-1900 - bei jedem Bezug gleich. Global mit Bezug 1961-1990/1991-2020: plus Abstand des Klimamittels
+# zu 1850-1900 (steht in der Tagesdatei). Deutschland (ERA5 erst ab 1940, kein 1850-1900): keine Zeile -
+# ein Anstieg "seit 1940" hinge zu stark an den kalten Kriegswintern am Rand der LOESS-Linie.
+erwaermung_text = ""
+if SHOW_ERWAERMUNG and SHOW_RUNNING_MEAN and TREND == "loess30" and len(running) > 1:
+    j0, j1 = int(running.index.min()), int(running.index.max())
+    y0, y1 = float(running.iloc[0]), float(running.iloc[-1])
+    versatz = 0.0 if BASELINE == "1850-1900" else region.vorindustriell(FILE)
+    if versatz is not None:
+        erwaermung_text = f"\nErwärmungstrend seit 1850-1900 ({j1}): {dz(y1 + versatz, '+.2f')} K"
+
 # 1,5-K-Linie
 if SHOW_1_5_LINE and BASELINE == "1850-1900":
     ax.axhline(1.5, color=FARBEN["limit"], ls=":", lw=1.8,
@@ -359,7 +372,8 @@ warmest = full_years["anomaly"].idxmax()        # Rekord nur aus vollständigen 
 info = (f"Temperaturmittel {current_year}"
         f"{f' (bis {tag_monat(last_date)})' if is_partial else ''}: {region.temp_info(annual, current_year, is_partial)}\n"
         f"Temperaturabweichung {BASELINE}: {dz(cur['anomaly'], '+.2f')} K  "
-        f"({'bisher ' if is_partial else ''}Rang {cur['rank']})")
+        f"({'bisher ' if is_partial else ''}Rang {cur['rank']})"
+        + erwaermung_text)
 if not SHOW_RECORD:   # sonst steht das wärmste Jahr schon als Markierung in der Grafik
     info += f"\nWärmstes Jahr: {warmest} ({dz(annual.loc[warmest, 'anomaly'], '+.2f')} K)"
 info_text = ax.text(0.01, 0.97, info, transform=ax.transAxes, ha="left", va="top",
@@ -386,7 +400,7 @@ ax.set_xticks(range((START_YEAR // 10) * 10, current_year + 1, 10))
 
 # Überschrift in drei Zeilen wie bei den DWD-Grafiken:
 # groß "Temperaturmittel", darunter fett "Global | Jahr", darunter normal der Bezug
-zeile3 = (region.UNTERTITEL if region.EUROPA else
+zeile3 = (region.UNTERTITEL if region.BEZUGSREIHE else
           "Abweichung von der vorindustriellen Zeit (1850-1900)" if BASELINE == "1850-1900"
           else f"Abweichung vom Klimamittel {BASELINE}")
 ax.set_title(zeile3, fontsize=15 * SCHRIFT, fontweight="normal", pad=8)

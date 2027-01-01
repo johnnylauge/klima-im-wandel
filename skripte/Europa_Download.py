@@ -18,7 +18,13 @@ Die Tagesreihe hat dasselbe Format wie die auf dem PC (era5_regionen_auswertung.
     datum;tmittel;gitterpunkte
 Später kann die vollständige Reihe vom PC einfach daneben gelegt werden (EUROPA_PC_REIHE).
 
+Deutschland (DOWNLOAD_GEBIET=deutschland): gleiches Verfahren für das Gebiet 47-55,25° N, 5,5-15,25° E.
+Gebietsmittel mit den Flächenanteilen der Gitterzellen innerhalb der Landesgrenze (startdaten/
+Deutschland_Anteile.txt, wie auf dem PC berechnet) mal Kosinus der Breite -> Deutschland_Tag.txt.
+Landmaske und Klimamittel braucht es dafür nicht.
+
 Umgebungsvariablen:
+  DOWNLOAD_GEBIET      "europa" (Standard) oder "deutschland"
   ERA5_FOLDER          Datenordner (auf GitHub: europa_daten, im Zwischenspeicher "europa-")
   CDSAPI_URL, CDSAPI_KEY   Zugang zum CDS (auf GitHub als Geheimnis CDSAPI_KEY)
   EUROPA_START         erster Tag der Tagesreihe (Standard 2026-01-01)
@@ -40,7 +46,13 @@ import pandas as pd
 # =========================================================
 # EINSTELLUNGEN
 # =========================================================
-GEBIET = [72, -25, 34, 40]            # Nord, West, Süd, Ost (Copernicus: 25° W–40° E, 34°–72° N)
+DOWNLOAD_GEBIET = os.environ.get("DOWNLOAD_GEBIET", "europa").strip().lower()
+DE = DOWNLOAD_GEBIET == "deutschland"
+if DE:
+    GEBIET = [55.25, 5.5, 47.0, 15.25]    # Deutschland mit einer Gitterzelle Rand
+else:
+    GEBIET = [72, -25, 34, 40]        # Nord, West, Süd, Ost (Copernicus: 25° W–40° E, 34°–72° N)
+ANTEILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "startdaten", "Deutschland_Anteile.txt")
 LAND_AB = 0.5                         # Gitterpunkt zählt als Land ab 50 % Landanteil
 VERZUG_TAGE = 6                       # ERA5 im CDS liegt rund 5 Tage zurück
 START = date.fromisoformat(os.environ.get("EUROPA_START", "2026-01-01"))
@@ -50,7 +62,7 @@ PRUEFEN_SEKUNDEN = 60
 FOLDER = os.environ.get("ERA5_FOLDER", r"C:\Users\rafff\Documents\Wetterdaten\ERA5\Copernicus\Europa")
 MASKE = os.path.join(FOLDER, "ERA5_europa_lsm.nc")
 KLIMA = os.path.join(FOLDER, "Europa_Land_Klima_9120.txt")
-TAGE = os.path.join(FOLDER, "Europa_Land_Tag.txt")
+TAGE = os.path.join(FOLDER, "Deutschland_Tag.txt" if DE else "Europa_Land_Tag.txt")
 OFFEN = os.path.join(FOLDER, "offene_anfrage.json")
 
 # Monatsbulletins von Copernicus (Europa Land, Abweichung 1991-2020) - nur zum Abgleich im Protokoll
@@ -147,7 +159,21 @@ def feld_aus(ds):
     return f.sortby("latitude").sortby("longitude")
 
 
+def gewichte_de():
+    """Deutschland: Flächenanteil innerhalb der Landesgrenze mal Kosinus der Breite."""
+    import xarray as xr
+    t = pd.read_csv(ANTEILE, sep=";", comment="#")
+    a = t.pivot(index="breite", columns="laenge", values="anteil").fillna(0.0).sort_index()
+    br = a.index.to_numpy().round(4)
+    g = xr.DataArray(a.to_numpy() * np.cos(np.deg2rad(br))[:, None],
+                     coords={"latitude": br, "longitude": a.columns.to_numpy().round(4)},
+                     dims=("latitude", "longitude"))
+    return g, len(t)
+
+
 def gewichte():
+    if DE:
+        return gewichte_de()
     m = feld_aus(oeffne(MASKE))
     if "time" in m.dims:
         m = m.isel(time=0)
@@ -163,6 +189,10 @@ def gebietsmittel(pfad, g):
     f = feld_aus(oeffne(pfad))
     f = f.drop_vars([c for c in f.coords if c not in f.dims])      # Beiwerk wie expver, number
     f = f.sel(latitude=g["latitude"].values, longitude=g["longitude"].values, method="nearest")
+    versatz = max(np.abs(f["latitude"].values - g["latitude"].values).max(),
+                  np.abs(f["longitude"].values - g["longitude"].values).max())
+    if versatz > 0.01:
+        sys.exit(f"Gitter der Lieferung passt nicht zu den Gewichten (Versatz {versatz:.3f}°)")
     f = f.assign_coords(latitude=g["latitude"].values, longitude=g["longitude"].values)
     w = g * f.notnull()
     m = (f.fillna(0) * w).sum(("latitude", "longitude")) / w.sum(("latitude", "longitude"))
@@ -210,9 +240,11 @@ def schreibe_offen(a):
 # ABLAUF
 # =========================================================
 def naechste_aufgabe(letzter_tag):
-    if not os.path.exists(MASKE):
+    if DE:
+        pass                               # Deutschland: keine Maske, kein Klimamittel
+    elif not os.path.exists(MASKE):
         return {"art": "maske"}
-    if not os.path.exists(KLIMA):
+    if not DE and not os.path.exists(KLIMA):
         return {"art": "klima"}
     vorhanden = set(lies_tage().index.date)
     for start in pd.date_range(START.replace(day=1), letzter_tag, freq="MS"):
@@ -254,7 +286,7 @@ def verarbeiten(a, pfad):
 
 def abgleich():
     """Monatsabweichungen des laufenden Jahres gegen die Copernicus-Bulletins (nur Protokoll)."""
-    if not (os.path.exists(KLIMA) and os.path.exists(TAGE)):
+    if DE or not (os.path.exists(KLIMA) and os.path.exists(TAGE)):
         return
     klima = pd.read_csv(KLIMA, sep=";", comment="#", index_col="monat")["tmittel"]
     t = lies_tage()["tmittel"]
@@ -272,6 +304,7 @@ def abgleich():
 
 
 def main():
+    print(f"Gebiet: {'Deutschland' if DE else 'Europa (Land)'} {GEBIET}")
     letzter_tag = date.today() - timedelta(days=VERZUG_TAGE)
     cl = client()
     beginn = time.time()
