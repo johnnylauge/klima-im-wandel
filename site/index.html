@@ -115,6 +115,11 @@
   .gebiet button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
   .gebiet button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   body:not(.europa) .nur-europa, body.europa .nur-global { display: none; }
+  /* Deutschland: regional wie Europa (Klasse europa), dazu eigene Knöpfe für die Bezugszeiträume */
+  body:not(.de) .nur-de, body.de .nur-europa { display: none; }
+  /* Bezug bei Global/ERA5 (1850-1900, 1991-2020, 1961-1990): eigene Zeile unter den Quellen */
+  body:not(.bezugwahl) #bezugzeile { display: none; }
+  #bezugzeile { margin-top: 6px; }
   body.nurjahr .reiter, body.nurjahr #ansicht-saison, body.nurjahr #ansicht-monat { display: none !important; }
   .info-knopf {
     display: none; width: 26px; height: 26px; border-radius: 999px; border: 1px solid var(--line);
@@ -340,6 +345,7 @@
       <div class="gebiet" id="gebiet" role="tablist" aria-label="Gebiet wählen">
         <button type="button" role="tab" id="gebiet-global" aria-selected="true">Global</button>
         <button type="button" role="tab" id="gebiet-europa" aria-selected="false" hidden>Europa</button>
+        <button type="button" role="tab" id="gebiet-deutschland" aria-selected="false" hidden>Deutschland</button>
         <button type="button" role="tab" id="gebiet-meer" aria-selected="false">Meer</button>
       </div>
     </div>
@@ -395,10 +401,20 @@
         <button type="button" class="nur-global" id="quelle-be" aria-pressed="false">Berkeley<span class="lang"> Earth</span></button>
         <button type="button" class="nur-global" id="quelle-vgl" aria-pressed="false" title="ERA5, NASA, NOAA, HadCRUT5 und Berkeley Earth in einer Grafik">Vergleich</button>
         <button type="button" class="nur-europa" id="quelle-eu" aria-pressed="false" title="ERA5 (Copernicus), Landflächen Europas">ERA5</button>
+        <button type="button" class="nur-de" id="quelle-de91" aria-pressed="false" title="ERA5, Abweichung vom Klimamittel 1991–2020">1991–2020</button>
+        <button type="button" class="nur-de" id="quelle-de61" aria-pressed="false" title="ERA5, Abweichung vom Klimamittel 1961–1990">1961–1990</button>
       </div>
       <span class="stand" id="stand">Daten werden geladen …</span>
       <button type="button" class="info-knopf" id="info-knopf" aria-label="Hinweis zur Datenquelle zeigen"
               aria-expanded="false" aria-controls="quellinfo">i</button>
+    </div>
+    <div class="kopfzeile" id="bezugzeile">
+      <span class="qlabel" id="blabel">Bezug</span>
+      <div class="quelle" role="group" aria-labelledby="blabel">
+        <button type="button" id="bezug-era5" aria-pressed="true" title="Abweichung von der vorindustriellen Zeit (1850–1900)">1850–1900</button>
+        <button type="button" id="bezug-gl91" aria-pressed="false" title="Abweichung vom Klimamittel 1991–2020">1991–2020</button>
+        <button type="button" id="bezug-gl61" aria-pressed="false" title="Abweichung vom Klimamittel 1961–1990">1961–1990</button>
+      </div>
     </div>
     <p class="quellinfo" id="quellinfo"></p>
   </header>
@@ -497,7 +513,7 @@
 
   <footer>
     Datenquellen: <a href="https://pulse.climate.copernicus.eu/">Copernicus Climate Pulse (ERA5)</a> ·
-    <a href="https://cds.climate.copernicus.eu/">Copernicus Climate Data Store (ERA5, Europa)</a> ·
+    <a href="https://cds.climate.copernicus.eu/">Copernicus Climate Data Store (ERA5, Europa und Deutschland)</a> ·
     <a href="https://data.giss.nasa.gov/gistemp/">NASA GISS (GISTEMP)</a> ·
     <a href="https://www.ncei.noaa.gov/access/monitoring/climate-at-a-glance/global/time-series">NOAA NCEI</a> ·
     <a href="https://www.metoffice.gov.uk/hadobs/hadcrut5/">Met Office Hadley Centre (HadCRUT5)</a> ·
@@ -508,7 +524,7 @@
       <ul>
         <li><strong>ERA5</strong> – Copernicus Climate Change Service (C3S) / ECMWF, über
           <a href="https://pulse.climate.copernicus.eu/">Climate Pulse</a> (global) und den
-          <a href="https://cds.climate.copernicus.eu/">Climate Data Store</a> (Europa: ERA5 post-processed daily statistics).
+          <a href="https://cds.climate.copernicus.eu/">Climate Data Store</a> (Europa und Deutschland: ERA5 post-processed daily statistics).
           „Generated using Copernicus Climate Change Service information <span id="lz-jahr">2026</span>.“
           <a class="lz" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></li>
         <li><strong>NASA GISTEMP</strong> – GISTEMP Team: GISS Surface Temperature Analysis (GISTEMP), version 4.
@@ -538,7 +554,10 @@
         Trends bleiben gleich. Mittel für Jahre, Jahreszeiten und Monate; die °C-Werte von
         NASA, NOAA und HadCRUT5 sind geschätzt. Europa: Tagesmittel über die Landflächen 34–72° N, 25° W–40° E
         (Europa-Gebiet von C3S), flächengewichtet; Abweichung je Kalendertag zum Mittel 1961–1990 bzw. 1991–2020
-        (ERA5 beginnt 1940, ein Bezug auf 1850–1900 ist dort nicht möglich). Die Datenanbieter sind für diese Darstellung nicht verantwortlich.</p>
+        (ERA5 beginnt 1940, ein Bezug auf 1850–1900 ist dort nicht möglich). Deutschland: Tagesmittel innerhalb der
+        Landesgrenze (jede 0,25°-Gitterzelle mit ihrem Flächenanteil, Grenze nach Natural Earth), Abweichung je Kalendertag
+        zum Mittel 1961–1990 bzw. 1991–2020; im Vergleich mit dem DWD-Gebietsmittel stimmen die Jahresabweichungen
+        auf etwa 0,1 K überein, in °C liegt ERA5 im Mittel 0,1 K höher. Die Datenanbieter sind für diese Darstellung nicht verantwortlich.</p>
       <!-- Beim Einschalten des Zählers (ZAEHLER unten) wieder einfügen:
       <p><strong>Seitenaufrufe:</strong> Gezählt mit <a href="https://www.goatcounter.com/">GoatCounter</a> –
         ohne Cookies und ohne Speicherung personenbezogener Daten.</p> -->
@@ -574,31 +593,55 @@
     vgl:  { stamm: "VGL_global", start: 1850, takt: "", vergleich: true,
             info: "Vergleich: ERA5, NASA, NOAA, HadCRUT5 und Berkeley Earth als Abweichung von 1850–1900 in einer Grafik, " +
                   "dazu der Trend aus dem Mittel aller Datensätze (vor 1940 ohne ERA5). ERA5 endet täglich aktuell, die anderen etwa einen Monat früher." },
-    eu:   { stamm: "ERA5_europa", start: 1940, takt: "täglich", europa: true, bezug: "1850–1900",
+    gl91: { stamm: "ERA5_global_9120", start: 1940, takt: "täglich", familie: "era5", bezug: "1991–2020",
+            info: "ERA5 (Copernicus): Tageswerte aus Wettermodell und Messungen ab 1940, täglich aktualisiert – " +
+                  "hier als Abweichung vom Klimamittel 1991–2020 (wie bei Copernicus). Der Erwärmungstrend im " +
+                  "Info-Kasten der Grafik bezieht sich immer auf 1850–1900." },
+    gl61: { stamm: "ERA5_global_6190", start: 1940, takt: "täglich", familie: "era5", bezug: "1961–1990",
+            info: "ERA5 (Copernicus): Tageswerte aus Wettermodell und Messungen ab 1940, täglich aktualisiert – " +
+                  "hier als Abweichung vom Klimamittel 1961–1990 (eigene Berechnung aus den Copernicus-Abweichungen). " +
+                  "Der Erwärmungstrend im Info-Kasten der Grafik bezieht sich immer auf 1850–1900." },
+    eu:   { stamm: "ERA5_europa", start: 1940, takt: "täglich", europa: true, gebiet: "europa", bezug: "1850–1900",
             info: "Europa (ERA5, Copernicus): Tagesmittel über die Landflächen von 34–72° N und 25° W–40° E ab 1940, " +
                   "als Abweichung von der vorindustriellen Zeit (1850–1900; wie bei Copernicus 1,43 K unter dem Mittel 1991–2020). " +
                   "Eigene Berechnung aus den ERA5-Tagesmitteln, abgeglichen mit dem Copernicus-Klimaindikator; " +
                   "die neuesten Tage kommen täglich aus dem Climate Data Store (etwa 6 Tage Verzug)." },
+    de91: { stamm: "ERA5_de_9120", start: 1940, takt: "täglich", europa: true, gebiet: "deutschland", bezug: "1991–2020",
+            info: "Deutschland (ERA5, Copernicus): Tagesmittel innerhalb der Landesgrenze ab 1940, als Abweichung vom " +
+                  "Klimamittel 1991–2020. Eigene Berechnung aus den ERA5-Tagesmitteln; im Vergleich mit dem Gebietsmittel " +
+                  "des Deutschen Wetterdienstes stimmen die Abweichungen gut überein. Die neuesten Tage kommen täglich aus " +
+                  "dem Climate Data Store (etwa 6 Tage Verzug)." },
+    de61: { stamm: "ERA5_de_6190", start: 1940, takt: "täglich", europa: true, gebiet: "deutschland", bezug: "1961–1990",
+            info: "Deutschland (ERA5, Copernicus): Tagesmittel innerhalb der Landesgrenze ab 1940, als Abweichung vom " +
+                  "Klimamittel 1961–1990 (der frühere Bezugszeitraum des DWD). Eigene Berechnung aus den ERA5-Tagesmitteln; " +
+                  "die neuesten Tage kommen täglich aus dem Climate Data Store (etwa 6 Tage Verzug)." },
   };
   // welche Darstellungen es je Quelle gibt (Punkte brauchen Tageswerte, der Vergleich ist nur als Linie da)
-  QUELLEN.era5.arten = ["balken", "punkte", "linien"];
+  QUELLEN.era5.arten = QUELLEN.gl91.arten = QUELLEN.gl61.arten = ["balken", "punkte", "linien"];
   QUELLEN.be.arten = QUELLEN.noaa.arten = ["balken", "linien"];
   QUELLEN.hadcrut.arten = QUELLEN.nasa.arten = ["balken", "linien"];
   QUELLEN.vgl.arten = ["linien"];
-  QUELLEN.eu.arten = ["balken", "punkte", "linien"];
+  QUELLEN.eu.arten = QUELLEN.de91.arten = QUELLEN.de61.arten = ["balken", "punkte", "linien"];
   // Gebiet: zuletzt gewählte Quelle je Gebiet merken (Global: ERA5 ... Vergleich, Europa: Bezugszeitraum)
-  const zuletzt = { global: "era5", europa: "eu" };
+  const zuletzt = { global: "era5", europa: "eu", deutschland: "de91", era5: "era5" };
   try { Object.assign(zuletzt, JSON.parse(localStorage.getItem("zuletzt") || "{}")); } catch (e) {}
   if (!QUELLEN[zuletzt.europa]) zuletzt.europa = "eu";        // früher gemerkte Bezugszeiträume gibt es nicht mehr
   if (!QUELLEN[zuletzt.global]) zuletzt.global = "era5";
-  const istEuropa = () => !!QUELLEN[quelle].europa;
+  if (!QUELLEN[zuletzt.deutschland]) zuletzt.deutschland = "de91";
+  if (!QUELLEN[zuletzt.era5]) zuletzt.era5 = "era5";
+  // ERA5 mit anderem Bezug (gl91, gl61) gehört zum Knopf "ERA5"; die Bezüge stehen in der Zeile darunter
+  const familie = x => QUELLEN[x].familie || x;
+  let bezugDa = false;                 // Dateien für 1991-2020/1961-1990 schon da? (siehe unten)
+  const istEuropa = () => !!QUELLEN[quelle].europa;          // regionale Reihe: Europa oder Deutschland
+  const gebietVon = x => QUELLEN[x].gebiet || "global";
+  const istDE = () => gebietVon(quelle) === "deutschland";
   // Erweiterungen ein- und ausschalten (passend zu MIT_EUROPA / MIT_MEER in taeglich.yml).
   // Europa erscheint zusätzlich erst, wenn seine Daten da sind.
-  const GEBIETE = { europa: true, meer: true };
+  const GEBIETE = { europa: true, deutschland: false, meer: true };
   let meer = false;                    // Reiter "Meer" gewählt?
   try { meer = GEBIETE.meer && localStorage.getItem("meer") === "1"; } catch (e) {}
   if (!GEBIETE.meer) document.getElementById("gebiet-meer").hidden = true;
-  const BEZUG = () => (istEuropa() ? Q().bezug : "1850–1900");
+  const BEZUG = () => Q().bezug || "1850–1900";
   try { const g = localStorage.getItem("quelle"); if (QUELLEN[g]) quelle = g; } catch (e) {}
   const Q = () => QUELLEN[quelle];
   // Daten-Downloads eines Abschnitts, passend zur Grafik: Jahres-, Jahreszeiten- bzw. Monatswerte,
@@ -694,7 +737,7 @@
               : `Mitteltemperatur im ${SAISONS[saison].name}`;
     const seit = Q().start, a = artFuer(teil);
     if (a === "verlauf") return `Liniendiagramm der globalen Tagesmitteltemperatur des laufenden Jahres in °C im Vergleich zu allen Jahren seit ${seit}, mit Klimamittel 1991–2020 und täglichen Rekorden`;
-    const wo = istEuropa() ? "europäischen" : "globalen", bez = BEZUG();
+    const wo = istDE() ? "deutschen" : istEuropa() ? "europäischen" : "globalen", bez = BEZUG();
     if (Q().vergleich) return `Liniendiagramm: Abweichung der globalen ${wer} von 1850–1900 nach ERA5, NASA, NOAA, HadCRUT5 und Berkeley Earth`;
     if (a === "linien") return `Liniendiagramm der ${wo} ${wer} seit ${seit} als Abweichung von ${bez}, mit Trend`;
     return a === "punkte"
@@ -918,27 +961,38 @@
     ["jahr", "saison", "monat"].forEach(t => document.querySelectorAll(`#ansicht-${t} .art-text`).forEach(el =>
       el.textContent = Q().vergleich ? "fünf Datensätze als Abweichung von 1850–1900" : ART_TEXT[artFuer(t)]));
     // Gebiet: Reiter, Überschriften und Untertitel
-    const eu = istEuropa();
+    const eu = istEuropa(), de = istDE(), name = de ? "Deutschland" : "Europa";
     document.body.classList.toggle("europa", eu);
+    document.body.classList.toggle("de", de);
     document.body.classList.toggle("meer", meer);
     document.getElementById("gebiet-global").setAttribute("aria-selected", String(!eu && !meer));
-    document.getElementById("gebiet-europa").setAttribute("aria-selected", String(eu && !meer));
+    document.getElementById("gebiet-europa").setAttribute("aria-selected", String(eu && !de && !meer));
+    document.getElementById("gebiet-deutschland").setAttribute("aria-selected", String(de && !meer));
     document.getElementById("gebiet-meer").setAttribute("aria-selected", String(meer));
     if (!eu) zeigeAktuell();
-    document.getElementById("qlabel").textContent = "Datenquelle";
+    document.getElementById("qlabel").textContent = de ? "Bezugszeitraum" : "Datenquelle";
     // Quellen nur mit Jahreswerten (Europa vorerst): Reiter Jahreszeit und Monat ausblenden
     document.body.classList.toggle("nurjahr", !!Q().nurJahr && !meer);
     if (Q().nurJahr && ansichtJetzt() !== "jahr") zeigeAnsicht("jahr", false);
     document.getElementById("untertitel").innerHTML = meer
       ? "Meeresoberflächentemperatur (ERA5) als Abweichung vom Mittel 1991–2020 und in&nbsp;°C"
+      : de
+      ? `Temperatur in Deutschland (ERA5) – als Abweichung vom Klimamittel ${Q().bezug} und in&nbsp;°C`
       : eu
       ? "Temperatur in Europa (Landflächen) – als Abweichung von der vorindustriellen Zeit (1850–1900) und in&nbsp;°C"
+      : Q().bezug
+      ? `Globale Temperatur – als Abweichung vom Klimamittel ${Q().bezug} und in&nbsp;°C`
       : "Globale Temperatur – als Abweichung von der vorindustriellen Zeit (1850–1900) und in&nbsp;°C";
-    document.getElementById("h-jahr").textContent = eu ? "Jahresmittel Europa" : "Globales Jahresmittel";
-    document.getElementById("h-saison").textContent = eu ? "Jahreszeitenmittel Europa" : "Globales Jahreszeitenmittel";
-    document.getElementById("h-monat").textContent = eu ? "Monatsmittel Europa" : "Globales Monatsmittel";
+    document.getElementById("h-jahr").textContent = eu ? "Jahresmittel " + name : "Globales Jahresmittel";
+    document.getElementById("h-saison").textContent = eu ? "Jahreszeitenmittel " + name : "Globales Jahreszeitenmittel";
+    document.getElementById("h-monat").textContent = eu ? "Monatsmittel " + name : "Globales Monatsmittel";
     // Datenquelle: Knöpfe, Hinweis, Startjahr und Downloads
-    Object.keys(QUELLEN).forEach(x => document.getElementById("quelle-" + x).setAttribute("aria-pressed", String(quelle === x)));
+    Object.keys(QUELLEN).forEach(x => {
+      const b = document.getElementById("quelle-" + x), z = document.getElementById("bezug-" + x);
+      if (b) b.setAttribute("aria-pressed", String(familie(quelle) === x));
+      if (z) z.setAttribute("aria-pressed", String(quelle === x));
+    });
+    document.body.classList.toggle("bezugwahl", bezugDa && familie(quelle) === "era5" && !eu && !meer);
     document.getElementById("quellinfo").textContent = Q().info;
     document.querySelectorAll(".seit").forEach(el => el.textContent = Q().start);
     datenLinks("jahr", "jahreswerte");
@@ -1446,16 +1500,23 @@
   function setzeQuelle(x) {
     if (quelle === x) return;
     quelle = x;
-    zuletzt[QUELLEN[x].europa ? "europa" : "global"] = x;
+    zuletzt[gebietVon(x)] = x;
+    if (familie(x) === "era5") zuletzt.era5 = x;
     try { localStorage.setItem("quelle", x); localStorage.setItem("zuletzt", JSON.stringify(zuletzt)); } catch (e) {}
     ladeQuelle();
   }
-  Object.keys(QUELLEN).forEach(x => document.getElementById("quelle-" + x).addEventListener("click", () => setzeQuelle(x)));
+  Object.keys(QUELLEN).forEach(x => {
+    const b = document.getElementById("quelle-" + x), z = document.getElementById("bezug-" + x);
+    // Knopf ERA5: zurück zum zuletzt gewählten Bezug
+    if (b) b.addEventListener("click", () => setzeQuelle(x === "era5" && bezugDa ? zuletzt.era5 : x));
+    if (z) z.addEventListener("click", () => setzeQuelle(x));
+  });
   // Gebiet wechseln: zur zuletzt gewählten Quelle dieses Gebiets
-  ["global", "europa"].forEach(g => document.getElementById("gebiet-" + g).addEventListener("click", () => {
+  ["global", "europa", "deutschland"].forEach(g => document.getElementById("gebiet-" + g).addEventListener("click", () => {
     meer = false;
     try { localStorage.setItem("meer", "0"); } catch (e) {}
-    if (quelle === zuletzt[g]) anwenden(); else setzeQuelle(zuletzt[g]);
+    const ziel = g === "global" && !bezugDa && familie(zuletzt[g]) === "era5" ? "era5" : zuletzt[g];
+    if (quelle === ziel) anwenden(); else setzeQuelle(ziel);
   }));
   document.getElementById("gebiet-meer").addEventListener("click", () => {
     meer = true;
@@ -1470,10 +1531,23 @@
   // Europa erst zeigen, wenn die Daten da sind (der Download läuft anfangs mehrere Tage);
   // bis dahin bleibt die Seite bei Global - danach erscheint der Reiter von selbst
   if (istEuropa()) quelle = zuletzt.global;
+  // Global mit Bezug 1991-2020/1961-1990 erst, wenn die Dateien da sind (erster Lauf nach dem Hochladen)
+  const bezugGemerkt = familie(quelle) === "era5" && quelle !== "era5" ? quelle : null;
+  if (bezugGemerkt) quelle = "era5";
   ladeQuelle();
+  fetch("daten/ERA5_global_9120_jahreswerte.txt", { method: "HEAD", cache: "no-store" })
+    .then(r => {
+      if (!r.ok) return;
+      bezugDa = true;
+      if (bezugGemerkt && quelle === "era5") { quelle = null; setzeQuelle(bezugGemerkt); } else anwenden();
+    })
+    .catch(() => {});
   if (!(akGebiet() in akDatenJe)) ladeAktuell();
   if (GEBIETE.europa) fetch("daten/ERA5_europa_jahreswerte.txt", { method: "HEAD", cache: "no-store" })
     .then(r => { if (r.ok) document.getElementById("gebiet-europa").hidden = false; })
+    .catch(() => {});
+  if (GEBIETE.deutschland) fetch("daten/ERA5_de_9120_jahreswerte.txt", { method: "HEAD", cache: "no-store" })
+    .then(r => { if (r.ok) document.getElementById("gebiet-deutschland").hidden = false; })
     .catch(() => {});
 
   // Handy: "Daten …" klappt TXT und CSV auf bzw. wieder zu
