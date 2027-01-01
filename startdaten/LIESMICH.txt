@@ -9,3 +9,13 @@ Europa_Land_Tag.txt
 time_series_of_annual_temperatures_1850-2025_wrt_1850-1900_europe.csv
     Copernicus-Klimaindikator Europa. Daraus kommt der Abstand 1991-2020 -> 1850-1900 (1,43 K)
     und der Abgleich im Protokoll.
+
+Deutschland_Tag.txt
+  Tagesmittel Deutschland aus ERA5 (1940 bis März 2026, Februar 2026 fehlt), gerechnet auf dem PC mit
+  Global_Test_Auswertung.py: Gebietsmittel innerhalb der Landesgrenze, 857 Gitterzellen mit Flächenanteil.
+  Die Tage ab 1.1.2026 lädt "Europa-Daten nachladen" täglich nach (die Lücke im Februar füllt sich dabei).
+  Neue PC-Reihe: einfach diese Datei ersetzen.
+
+Deutschland_Anteile.txt
+  Flächenanteil jeder ERA5-Gitterzelle (0,25°) innerhalb der deutschen Landesgrenze (Natural Earth),
+  dieselben Werte wie auf dem PC (357.180 km²). Braucht der tägliche Download für Deutschland.
