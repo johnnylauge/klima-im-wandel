@@ -2,6 +2,8 @@
 # (skripte/Europa_Download.py). Beim ersten Lauf zusätzlich einmalig die Landmaske und das Klimamittel
 # 1991-2020. Der Stand liegt in einem eigenen Speicher ("europa-"); der tägliche Lauf um 06 UTC
 # holt ihn sich und zeichnet daraus die Europa-Grafiken.
+# Danach dasselbe für Deutschland (Gebietsmittel innerhalb der Landesgrenze, eigener Speicher "deutschland-").
+# Beide nacheinander im selben Lauf - ECMWF möchte keine parallelen Anfragen.
 # Manuell starten: Reiter "Actions" -> "Europa-Daten nachladen" -> "Run workflow" (geht auch am Handy).
 # Voraussetzung: Geheimnis CDSAPI_KEY (Settings -> Secrets and variables -> Actions) und im CDS die
 # Lizenz der Datensätze akzeptiert (ERA5 single levels und "ERA5 post-processed daily statistics").
@@ -24,7 +26,7 @@ concurrency:
 jobs:
   laden:
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    timeout-minutes: 80
     env:
       PYTHONUNBUFFERED: "1"            # Ausgaben sofort im Protokoll zeigen
     steps:
@@ -48,13 +50,13 @@ jobs:
           restore-keys: europa-
 
       - name: Europa-Tageswerte laden
-        timeout-minutes: 60
+        timeout-minutes: 40
         env:
           ERA5_FOLDER: ${{ github.workspace }}/europa_daten
           CDSAPI_URL: https://cds.climate.copernicus.eu/api
           CDSAPI_KEY: ${{ secrets.CDSAPI_KEY }}
           EUROPA_START: "2026-01-01"
-          EUROPA_MAX_MINUTEN: "45"         # wartet eine Anfrage länger, holt sie der nächste Lauf ab
+          EUROPA_MAX_MINUTEN: "35"         # wartet eine Anfrage länger, holt sie der nächste Lauf ab
         run: |
           mkdir -p europa_daten
           # Reste des früheren Verfahrens entfernen (die Landmaske bleibt, sie ist dieselbe)
@@ -71,3 +73,33 @@ jobs:
         with:
           path: europa_daten
           key: europa-${{ github.run_id }}
+
+      - name: Letzten Stand Deutschland wiederherstellen
+        uses: actions/cache/restore@v4
+        with:
+          path: deutschland_daten
+          key: deutschland-${{ github.run_id }}
+          restore-keys: deutschland-
+
+      - name: Deutschland-Tageswerte laden
+        if: always()
+        timeout-minutes: 30
+        env:
+          ERA5_FOLDER: ${{ github.workspace }}/deutschland_daten
+          DOWNLOAD_GEBIET: deutschland
+          CDSAPI_URL: https://cds.climate.copernicus.eu/api
+          CDSAPI_KEY: ${{ secrets.CDSAPI_KEY }}
+          EUROPA_START: "2026-01-01"
+          EUROPA_MAX_MINUTEN: "25"
+        run: |
+          mkdir -p deutschland_daten
+          python skripte/Europa_Download.py
+          echo "----- letzte Tage -----"
+          tail -n 3 deutschland_daten/Deutschland_Tag.txt 2>/dev/null || true
+
+      - name: Stand Deutschland sichern
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: deutschland_daten
+          key: deutschland-${{ github.run_id }}
