@@ -11,9 +11,9 @@ time_series_of_annual_temperatures_1850-2025_wrt_1850-1900_europe.csv
     und der Abgleich im Protokoll.
 
 Deutschland_Tag.txt
-  Tagesmittel Deutschland aus ERA5 (1940 bis März 2026, Februar 2026 fehlt), gerechnet auf dem PC mit
+  Tagesmittel Deutschland aus ERA5 (1940 bis 27.12.2026, lückenlos), gerechnet auf dem PC mit
   Global_Test_Auswertung.py: Gebietsmittel innerhalb der Landesgrenze, 857 Gitterzellen mit Flächenanteil.
-  Die Tage ab 1.1.2026 lädt "Europa-Daten nachladen" täglich nach (die Lücke im Februar füllt sich dabei).
+  Die neuesten Tage (ab 1.12.2026, EUROPA_START in europa_daten.yml) lädt "Europa-Daten nachladen" täglich nach.
   Neue PC-Reihe: einfach diese Datei ersetzen.
 
 Deutschland_Anteile.txt
