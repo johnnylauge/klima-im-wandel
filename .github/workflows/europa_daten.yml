@@ -55,7 +55,7 @@ jobs:
           ERA5_FOLDER: ${{ github.workspace }}/europa_daten
           CDSAPI_URL: https://cds.climate.copernicus.eu/api
           CDSAPI_KEY: ${{ secrets.CDSAPI_KEY }}
-          EUROPA_START: "2026-01-01"
+          EUROPA_START: "2026-12-01"
           EUROPA_MAX_MINUTEN: "35"         # wartet eine Anfrage länger, holt sie der nächste Lauf ab
         run: |
           mkdir -p europa_daten
@@ -89,7 +89,7 @@ jobs:
           DOWNLOAD_GEBIET: deutschland
           CDSAPI_URL: https://cds.climate.copernicus.eu/api
           CDSAPI_KEY: ${{ secrets.CDSAPI_KEY }}
-          EUROPA_START: "2026-01-01"
+          EUROPA_START: "2026-12-01"
           EUROPA_MAX_MINUTEN: "25"
         run: |
           mkdir -p deutschland_daten

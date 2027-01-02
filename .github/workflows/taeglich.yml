@@ -1,4 +1,4 @@
-# Erstellt jeden Tag zweimal (06 und 12 UTC) die Klimagrafiken (Jahr, alle Monate und Jahreszeiten, als Balken, Punkte und Linien; dazu Berkeley Earth, NOAA und HadCRUT5 ab 1850, NASA GISTEMP ab 1880, ein Vergleich; Global zusätzlich mit Bezug 1961-1990 und 1991-2020; Europa und Deutschland aus ERA5) und veröffentlicht sie auf GitHub Pages.
+# Erstellt jeden Tag zweimal (06 und 12 UTC) die Klimagrafiken (Jahr, alle Monate und Jahreszeiten, als Balken, Punkte und Linien; dazu Berkeley Earth, NOAA und HadCRUT5 ab 1850, NASA GISTEMP ab 1880, ein Vergleich; Global zusätzlich mit Bezug 1961-1990 und 1991-2020; Europa aus ERA5 mit 1850-1900, 1961-1990 und 1991-2020, Deutschland mit 1961-1990 und 1991-2020) und veröffentlicht sie auf GitHub Pages.
 # Manuell starten: Reiter "Actions" -> "Tägliche Klimagrafik" -> "Run workflow".
 
 name: Tägliche Klimagrafik
@@ -30,7 +30,7 @@ jobs:
       # Erweiterungen ein- und ausschalten: "ja" oder "nein"
       # (auf der Webseite zusätzlich in site/index.html bei GEBIETE umstellen)
       MIT_EUROPA: "ja"                 # Europa (Land) aus ERA5 (Klimaindikator + Climate Data Store)
-      MIT_DEUTSCHLAND: "nein"           # Deutschland aus ERA5 (Gebietsmittel, Bezug 1961-1990 und 1991-2020)
+      MIT_DEUTSCHLAND: "ja"           # Deutschland aus ERA5 (Gebietsmittel, Bezug 1961-1990 und 1991-2020)
       MIT_GLOBALBEZUG: "ja"            # Global (ERA5) zusätzlich mit Bezug 1961-1990 und 1991-2020
       MIT_MEER: "ja"                   # Meer: Meerestemperatur und Niño-Gebiete (Copernicus Climate Pulse)
     steps:
@@ -232,7 +232,7 @@ jobs:
           ERA5_REGION: global
         run: |
           python skripte/Global_Bezug_Tageswerte.py
-          for bezug in 1991-2020 1961-1990; do
+          for bezug in 1961-1990 1991-2020; do
             export ERA5_BEZUG=$bezug
             for dunkel in 0 1; do
               export ERA5_DUNKEL=$dunkel
@@ -246,7 +246,7 @@ jobs:
 
       # Europa (Land) aus ERA5: Tageswerte 1940 bis heute (startdaten/Europa_Land_Tag.txt vom PC,
       # die neuesten Tage aus dem Download "Europa-Daten nachladen"); daraus dieselben Grafiken wie
-      # bei Global: Jahr, Jahreszeiten, Monate als Balken, Punkte und Linien - hell und dunkel
+      # bei Global: Jahr, Jahreszeiten, Monate als Balken, Punkte und Linien - je Bezug, hell und dunkel
       - name: Stand des Europa-Downloads holen
         if: env.MIT_EUROPA == 'ja'
         continue-on-error: true
@@ -264,21 +264,24 @@ jobs:
           ERA5_FOLDER: ${{ github.workspace }}/_site/daten
           EUROPA_DATEN: ${{ github.workspace }}/europa_daten
           ERA5_REGION: europa
-          ERA5_BEZUG: "1850-1900"
         run: |
           mkdir -p europa_daten
           python skripte/Europa_Tageswerte.py
-          for dunkel in 0 1; do
-            export ERA5_DUNKEL=$dunkel
-            python skripte/ERA5_Jahresmittel_Balken.py
-            ERA5_MONATE=alle python skripte/ERA5_Monatsmittel_Balken.py
-            ERA5_JAHRESZEITEN=alle python skripte/ERA5_Jahreszeiten_Balken.py
-            ERA5_PUNKTE=alle python skripte/ERA5_Tageswerte_Punkte.py
-            ERA5_LINIEN=alle python skripte/ERA5_Mittel_Linien.py
+          # Bezug 1850-1900 (Hauptreihe), dazu die Klimamittel 1961-1990 und 1991-2020
+          for bezug in 1850-1900 1961-1990 1991-2020; do
+            export ERA5_BEZUG=$bezug
+            for dunkel in 0 1; do
+              export ERA5_DUNKEL=$dunkel
+              python skripte/ERA5_Jahresmittel_Balken.py
+              ERA5_MONATE=alle python skripte/ERA5_Monatsmittel_Balken.py
+              ERA5_JAHRESZEITEN=alle python skripte/ERA5_Jahreszeiten_Balken.py
+              ERA5_PUNKTE=alle python skripte/ERA5_Tageswerte_Punkte.py
+              ERA5_LINIEN=alle python skripte/ERA5_Mittel_Linien.py
+            done
           done
 
       # Deutschland aus ERA5: Tageswerte 1940 bis heute (startdaten/Deutschland_Tag.txt vom PC, die neuesten
-      # Tage aus "Europa-Daten nachladen"); dieselben Grafiken je Bezug 1961-1990 und 1991-2020, hell und dunkel
+      # Tage aus "Europa-Daten nachladen"); vorerst nur die Balken, je Bezug 1961-1990 und 1991-2020, hell und dunkel
       - name: Stand des Deutschland-Downloads holen
         if: env.MIT_DEUTSCHLAND == 'ja'
         continue-on-error: true
@@ -299,15 +302,14 @@ jobs:
         run: |
           mkdir -p deutschland_daten
           python skripte/Deutschland_Tageswerte.py
-          for bezug in 1991-2020 1961-1990; do
+          # vorerst nur die Balken (Jahr, Jahreszeiten, Monate)
+          for bezug in 1961-1990 1991-2020; do
             export ERA5_BEZUG=$bezug
             for dunkel in 0 1; do
               export ERA5_DUNKEL=$dunkel
               python skripte/ERA5_Jahresmittel_Balken.py
               ERA5_MONATE=alle python skripte/ERA5_Monatsmittel_Balken.py
               ERA5_JAHRESZEITEN=alle python skripte/ERA5_Jahreszeiten_Balken.py
-              ERA5_PUNKTE=alle python skripte/ERA5_Tageswerte_Punkte.py
-              ERA5_LINIEN=alle python skripte/ERA5_Mittel_Linien.py
             done
           done
 
