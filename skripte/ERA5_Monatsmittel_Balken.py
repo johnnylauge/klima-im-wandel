@@ -27,7 +27,7 @@ Läuft lokal (Windows) und auf GitHub:
   - Lokal gelten die Einstellungen unten; die Grafik wird im Fenster gezeigt.
   - Auf GitHub gibt die Steuerdatei über Umgebungsvariablen vor:
       ERA5_FOLDER         Datenordner im Projekt
-      ERA5_MONATE         z. B. "alle" (überschreibt MONAT_WAHL)
+      ERA5_MONATE         z. B. "alle" oder "12,1" (überschreibt MONAT_WAHL)
       ERA5_DUNKEL=1       dunkle Fassung (..._dunkel.png)
       ERA5_OHNE_DOWNLOAD=1  vorhandene Tageswerte nutzen statt neu zu laden
     Dort öffnet sich kein Fenster (kein Bildschirm), die Grafiken werden nur gespeichert.
@@ -630,8 +630,10 @@ def erstelle(monat, anzeigen=True):
 # =========================================================
 if MONAT_WAHL == "alle":
     auswahl = list(range(1, 13))
-elif isinstance(MONAT_WAHL, (int, str)):
-    auswahl = [int(MONAT_WAHL)]
+elif isinstance(MONAT_WAHL, str):                   # "10" oder "12,1"
+    auswahl = [int(m) for m in MONAT_WAHL.split(",") if m.strip()]
+elif isinstance(MONAT_WAHL, int):
+    auswahl = [MONAT_WAHL]
 else:
     auswahl = [int(m) for m in MONAT_WAHL]
 for m_ in auswahl:

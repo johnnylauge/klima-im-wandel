@@ -348,14 +348,21 @@ if SHOW_RUNNING_MEAN:
 
 # Erwärmungstrend für den Info-Kasten: Wert der LOESS-Linie im letzten vollständigen Jahr gegenüber
 # 1850-1900 - bei jedem Bezug gleich. Global mit Bezug 1961-1990/1991-2020: plus Abstand des Klimamittels
-# zu 1850-1900 (steht in der Tagesdatei). Deutschland (ERA5 erst ab 1940, kein 1850-1900): keine Zeile -
-# ein Anstieg "seit 1940" hinge zu stark an den kalten Kriegswintern am Rand der LOESS-Linie.
+# zu 1850-1900 (steht in der Tagesdatei). Deutschland (ERA5 erst ab 1940, kein 1850-1900): Anstieg seit
+# 1940 aus der linearen Trendgeraden (die LOESS-Linie hinge am Rand zu stark an den kalten Kriegswintern).
 erwaermung_text = ""
 if SHOW_ERWAERMUNG and SHOW_RUNNING_MEAN and TREND == "loess30" and len(running) > 1:
     j0, j1 = int(running.index.min()), int(running.index.max())
     y0, y1 = float(running.iloc[0]), float(running.iloc[-1])
     versatz = 0.0 if BASELINE == "1850-1900" else region.vorindustriell(FILE)
-    if versatz is not None:
+    if region.DEUTSCHLAND:
+        # Deutschland: Anstieg seit Datenbeginn 1940 als lineare Trendgerade über alle vollständigen
+        # Jahre (wie beim DWD üblich) - robust gegen die kalten Kriegswinter am Rand der LOESS-Linie
+        voll = full["anomaly"]
+        steigung = np.polyfit(voll.index.to_numpy(float), voll.to_numpy(float), 1)[0]
+        anstieg = steigung * (int(voll.index.max()) - int(voll.index.min()))
+        erwaermung_text = f"\nErwärmungstrend seit {int(voll.index.min())} ({j1}): {dz(anstieg, '+.2f')} K"
+    elif versatz is not None:
         erwaermung_text = f"\nErwärmungstrend seit 1850-1900 ({j1}): {dz(y1 + versatz, '+.2f')} K"
 
 # 1,5-K-Linie

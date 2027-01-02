@@ -28,7 +28,7 @@ Läuft lokal (Windows) und auf GitHub:
   - Lokal gelten die Einstellungen unten; die Grafik wird im Fenster gezeigt.
   - Auf GitHub gibt die Steuerdatei über Umgebungsvariablen vor:
       ERA5_FOLDER           Datenordner im Projekt
-      ERA5_JAHRESZEITEN     z. B. "alle" (überschreibt JAHRESZEIT_WAHL)
+      ERA5_JAHRESZEITEN     z. B. "alle" oder "Herbst,Winter" (überschreibt JAHRESZEIT_WAHL)
       ERA5_DUNKEL=1         dunkle Fassung (..._dunkel.png)
       ERA5_OHNE_DOWNLOAD=1  vorhandene Tageswerte nutzen statt neu zu laden
     Dort öffnet sich kein Fenster (kein Bildschirm), die Grafiken werden nur gespeichert.
@@ -666,8 +666,8 @@ def erstelle(season, anzeigen=True):
 # =========================================================
 if JAHRESZEIT_WAHL == "alle":
     auswahl = list(SEASONS)
-elif isinstance(JAHRESZEIT_WAHL, str):
-    auswahl = [JAHRESZEIT_WAHL]
+elif isinstance(JAHRESZEIT_WAHL, str):             # "Herbst" oder "Herbst,Winter"
+    auswahl = [j.strip() for j in JAHRESZEIT_WAHL.split(",") if j.strip()]
 else:
     auswahl = list(JAHRESZEIT_WAHL)
 for s_ in auswahl:
