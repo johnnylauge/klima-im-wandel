@@ -1,4 +1,4 @@
-# Erstellt jeden Tag zweimal (06 und 12 UTC) die Klimagrafiken (Jahr, alle Monate und Jahreszeiten, als Balken, Punkte und Linien; dazu Berkeley Earth, NOAA und HadCRUT5 ab 1850, NASA GISTEMP ab 1880, ein Vergleich; Global zusätzlich mit Bezug 1961-1990 und 1991-2020; Europa aus ERA5 mit 1850-1900, 1961-1990 und 1991-2020, Deutschland mit 1961-1990 und 1991-2020) und veröffentlicht sie auf GitHub Pages.
+# Erstellt jeden Tag zweimal (06 und 12 UTC) die Klimagrafiken (neu gezeichnet wird nur, was neue Daten hat - siehe Auswahl_heute.py) (Jahr, alle Monate und Jahreszeiten, als Balken, Punkte und Linien; dazu Berkeley Earth, NOAA und HadCRUT5 ab 1850, NASA GISTEMP ab 1880, ein Vergleich; Global zusätzlich mit Bezug 1961-1990 und 1991-2020; Europa aus ERA5 mit 1850-1900, 1961-1990 und 1991-2020, Deutschland mit 1961-1990 und 1991-2020) und veröffentlicht sie auf GitHub Pages.
 # Manuell starten: Reiter "Actions" -> "Tägliche Klimagrafik" -> "Run workflow".
 
 name: Tägliche Klimagrafik
@@ -9,6 +9,11 @@ on:
     - cron: "3 12 * * *"       # Lauf 2: täglich 12:03 UTC - holt nach, was morgens noch fehlte
                                # (3 Minuten nach der vollen Stunde: GitHub startet dann pünktlicher)
   workflow_dispatch:            # Knopf zum manuellen Starten
+    inputs:
+      alles_neu:
+        description: "Alle Grafiken neu zeichnen (sonst nur laufender Monat/Jahreszeit; Komplettlauf kommt sonntags und nach jeder Dateiänderung von selbst)"
+        type: boolean
+        default: false
   push:
     branches: [main]            # auch nach jeder Änderung an Skript oder Webseite
 
@@ -55,6 +60,15 @@ jobs:
           key: daten-${{ github.run_id }}
           restore-keys: daten-
 
+      # Nur neu zeichnen, was neue Daten bekommen haben kann: die Monate der letzten 10 Tage und ihre
+      # Jahreszeiten (dazu immer das Jahr). Alles neu: sonntags, nach jeder Änderung an Skripten/Startdaten
+      # oder mit "alles neu" beim manuellen Start (skripte/Auswahl_heute.py)
+      - name: Heutige Auswahl festlegen
+        env:
+          ERA5_FOLDER: ${{ github.workspace }}/_site/daten
+          ALLES_NEU: ${{ inputs.alles_neu }}
+        run: python skripte/Auswahl_heute.py >> "$GITHUB_ENV"
+
       - name: Daten laden und helle Grafik erstellen
         env:
           ERA5_FOLDER: ${{ github.workspace }}/_site/daten
@@ -70,14 +84,14 @@ jobs:
       - name: Monatsgrafiken erstellen (hell)
         env:
           ERA5_FOLDER: ${{ github.workspace }}/_site/daten
-          ERA5_MONATE: alle
+          ERA5_MONATE: ${{ env.WAHL_MONATE }}
           ERA5_OHNE_DOWNLOAD: "1"
         run: python skripte/ERA5_Monatsmittel_Balken.py
 
       - name: Monatsgrafiken erstellen (dunkel)
         env:
           ERA5_FOLDER: ${{ github.workspace }}/_site/daten
-          ERA5_MONATE: alle
+          ERA5_MONATE: ${{ env.WAHL_MONATE }}
           ERA5_DUNKEL: "1"
           ERA5_OHNE_DOWNLOAD: "1"
         run: python skripte/ERA5_Monatsmittel_Balken.py
@@ -85,14 +99,14 @@ jobs:
       - name: Jahreszeitengrafiken erstellen (hell)
         env:
           ERA5_FOLDER: ${{ github.workspace }}/_site/daten
-          ERA5_JAHRESZEITEN: alle
+          ERA5_JAHRESZEITEN: ${{ env.WAHL_JAHRESZEITEN }}
           ERA5_OHNE_DOWNLOAD: "1"
         run: python skripte/ERA5_Jahreszeiten_Balken.py
 
       - name: Jahreszeitengrafiken erstellen (dunkel)
         env:
           ERA5_FOLDER: ${{ github.workspace }}/_site/daten
-          ERA5_JAHRESZEITEN: alle
+          ERA5_JAHRESZEITEN: ${{ env.WAHL_JAHRESZEITEN }}
           ERA5_DUNKEL: "1"
           ERA5_OHNE_DOWNLOAD: "1"
         run: python skripte/ERA5_Jahreszeiten_Balken.py
@@ -100,14 +114,14 @@ jobs:
       - name: Punktdiagramme erstellen (hell)
         env:
           ERA5_FOLDER: ${{ github.workspace }}/_site/daten
-          ERA5_PUNKTE: alle
+          ERA5_PUNKTE: ${{ env.WAHL_PUNKTE }}
           ERA5_OHNE_DOWNLOAD: "1"
         run: python skripte/ERA5_Tageswerte_Punkte.py
 
       - name: Punktdiagramme erstellen (dunkel)
         env:
           ERA5_FOLDER: ${{ github.workspace }}/_site/daten
-          ERA5_PUNKTE: alle
+          ERA5_PUNKTE: ${{ env.WAHL_PUNKTE }}
           ERA5_DUNKEL: "1"
           ERA5_OHNE_DOWNLOAD: "1"
         run: python skripte/ERA5_Tageswerte_Punkte.py
@@ -125,14 +139,14 @@ jobs:
       - name: Liniendiagramme erstellen (hell)
         env:
           ERA5_FOLDER: ${{ github.workspace }}/_site/daten
-          ERA5_LINIEN: alle
+          ERA5_LINIEN: ${{ env.WAHL_PUNKTE }}
           ERA5_OHNE_DOWNLOAD: "1"
         run: python skripte/ERA5_Mittel_Linien.py
 
       - name: Liniendiagramme erstellen (dunkel)
         env:
           ERA5_FOLDER: ${{ github.workspace }}/_site/daten
-          ERA5_LINIEN: alle
+          ERA5_LINIEN: ${{ env.WAHL_PUNKTE }}
           ERA5_DUNKEL: "1"
           ERA5_OHNE_DOWNLOAD: "1"
         run: python skripte/ERA5_Mittel_Linien.py
@@ -237,10 +251,10 @@ jobs:
             for dunkel in 0 1; do
               export ERA5_DUNKEL=$dunkel
               python skripte/ERA5_Jahresmittel_Balken.py
-              ERA5_MONATE=alle python skripte/ERA5_Monatsmittel_Balken.py
-              ERA5_JAHRESZEITEN=alle python skripte/ERA5_Jahreszeiten_Balken.py
-              ERA5_PUNKTE=alle python skripte/ERA5_Tageswerte_Punkte.py
-              ERA5_LINIEN=alle python skripte/ERA5_Mittel_Linien.py
+              ERA5_MONATE="$WAHL_MONATE" python skripte/ERA5_Monatsmittel_Balken.py
+              ERA5_JAHRESZEITEN="$WAHL_JAHRESZEITEN" python skripte/ERA5_Jahreszeiten_Balken.py
+              ERA5_PUNKTE="$WAHL_PUNKTE" python skripte/ERA5_Tageswerte_Punkte.py
+              ERA5_LINIEN="$WAHL_PUNKTE" python skripte/ERA5_Mittel_Linien.py
             done
           done
 
@@ -273,10 +287,10 @@ jobs:
             for dunkel in 0 1; do
               export ERA5_DUNKEL=$dunkel
               python skripte/ERA5_Jahresmittel_Balken.py
-              ERA5_MONATE=alle python skripte/ERA5_Monatsmittel_Balken.py
-              ERA5_JAHRESZEITEN=alle python skripte/ERA5_Jahreszeiten_Balken.py
-              ERA5_PUNKTE=alle python skripte/ERA5_Tageswerte_Punkte.py
-              ERA5_LINIEN=alle python skripte/ERA5_Mittel_Linien.py
+              ERA5_MONATE="$WAHL_MONATE" python skripte/ERA5_Monatsmittel_Balken.py
+              ERA5_JAHRESZEITEN="$WAHL_JAHRESZEITEN" python skripte/ERA5_Jahreszeiten_Balken.py
+              ERA5_PUNKTE="$WAHL_PUNKTE" python skripte/ERA5_Tageswerte_Punkte.py
+              ERA5_LINIEN="$WAHL_PUNKTE" python skripte/ERA5_Mittel_Linien.py
             done
           done
 
@@ -308,8 +322,8 @@ jobs:
             for dunkel in 0 1; do
               export ERA5_DUNKEL=$dunkel
               python skripte/ERA5_Jahresmittel_Balken.py
-              ERA5_MONATE=alle python skripte/ERA5_Monatsmittel_Balken.py
-              ERA5_JAHRESZEITEN=alle python skripte/ERA5_Jahreszeiten_Balken.py
+              ERA5_MONATE="$WAHL_MONATE" python skripte/ERA5_Monatsmittel_Balken.py
+              ERA5_JAHRESZEITEN="$WAHL_JAHRESZEITEN" python skripte/ERA5_Jahreszeiten_Balken.py
             done
           done
 
@@ -336,6 +350,11 @@ jobs:
 
       - name: Webseite zusammenstellen
         run: cp site/index.html _site/
+
+      # Nach einem Komplettlauf den Fingerabdruck merken - bis zur nächsten Änderung reichen dann Teilläufe
+      - name: Komplettlauf merken
+        if: env.VOLL == 'ja'
+        run: echo "$STAND_HASH" > _site/daten/voll_stand.txt
 
       # Heutigen Stand für den nächsten Lauf sichern (ältere Sicherungen löscht GitHub selbst)
       - name: Stand sichern
