@@ -11,7 +11,7 @@ Abweichung wie Copernicus:
     dass die Monatsmittel 1991-2020 genau erhalten bleiben (Monatswerte passen dann zu den Bulletins)
   - Abweichung von 1850-1900 = Abweichung von 1991-2020 + 1,43 K (Kopf der Copernicus-CSV)
 
-Ergebnis: ERA5_europa_tag_1850.txt (date,2t,abw) - das lesen ERA5_Jahresmittel_Balken.py & Co.
+Ergebnis: ERA5_europa_tag_1850.txt, _9120.txt und _6190.txt (date,2t,abw) - das lesen ERA5_Jahresmittel_Balken.py & Co.
 mit ERA5_REGION=europa (Bezug 1850-1900, siehe region.py).
 
 Zur Kontrolle im Protokoll: Jahresabweichungen gegen den Copernicus-Klimaindikator (ohne 29. Februar,
@@ -116,6 +116,38 @@ with open(ZIEL, "w", encoding="utf-8") as f:
     for d, t, a in zip(reihe.index, reihe.to_numpy(), abw.to_numpy()):
         f.write(f"{d:%Y-%m-%d},{t:.4f},{a:.4f}\n")
 print(f"Gespeichert: {ZIEL} ({reihe.index.min():%d.%m.%Y} bis {reihe.index.max():%d.%m.%Y})")
+
+# ---------------------------------------------------------
+# Dazu die Reihen mit Bezug 1991-2020 und 1961-1990 (gleiches Verfahren wie oben)
+# ---------------------------------------------------------
+def klimamittel(von, bis):
+    b = reihe[str(von):str(bis)]
+    if len(b) < len(pd.date_range(f"{von}-01-01", f"{bis}-12-31")):
+        raise SystemExit(f"{von}-{bis} nicht vollständig - Klimamittel nicht möglich")
+    r = b.groupby([b.index.month, b.index.day]).mean()
+    w = np.array([r[(d.month, d.day)] for d in kalender])
+    schalt = sum(1 for j in range(von, bis + 1) if pd.Timestamp(f"{j}-01-01").is_leap_year)
+    g = np.where((kalender.month == 2) & (kalender.day == 29), schalt / (bis - von + 1), 1.0)
+    k = np.linalg.lstsq(A * np.sqrt(g)[:, None], w * np.sqrt(g), rcond=None)[0]
+    gl = pd.Series(A @ k, index=pd.MultiIndex.from_arrays([kalender.month, kalender.day]))
+    kb = gl.reindex(pd.MultiIndex.from_arrays([b.index.month, b.index.day])).to_numpy()
+    kr = pd.Series(b.to_numpy() - kb, index=b.index).groupby(b.index.month).mean()
+    return gl + kr.reindex(gl.index.get_level_values(0)).to_numpy()
+
+
+for kurz, von, bis in (("9120", 1991, 2020), ("6190", 1961, 1990)):
+    kl = klimamittel(von, bis)
+    abw_b = reihe - kl.reindex(pd.MultiIndex.from_arrays([reihe.index.month, reihe.index.day])).to_numpy()
+    vor = float((abw - abw_b)[str(von):str(bis)].mean())       # wie weit das Klimamittel über 1850-1900 liegt
+    ziel = os.path.join(FOLDER, f"ERA5_europa_tag_{kurz}.txt")
+    with open(ziel, "w", encoding="utf-8") as f:
+        f.write("# Tagesmitteltemperatur Europa (Landflächen 25W-40E, 34-72N), ERA5; "
+                f"abw = Abweichung vom Klimamittel {von}-{bis}\n")
+        f.write(f"# vorindustriell={vor:.4f}  (Klimamittel {von}-{bis} über 1850-1900, für den Erwärmungstrend)\n")
+        f.write("date,2t,abw\n")
+        for d, t, a in zip(reihe.index, reihe.to_numpy(), abw_b.to_numpy()):
+            f.write(f"{d:%Y-%m-%d},{t:.4f},{a:.4f}\n")
+    print(f"Gespeichert: {ziel} (Klimamittel {von}-{bis} liegt {vor:+.3f} K über 1850-1900)")
 
 # ---------------------------------------------------------
 # Kontrolle

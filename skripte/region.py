@@ -20,7 +20,7 @@ Deutschland: Gebietsmittel aus ERA5 innerhalb der Landesgrenze (Flächenanteile 
          Deutschland_Tageswerte.py rechnet die Abweichung zu 1961-1990 und 1991-2020.
 
 EUROPA steht für "regionale Reihe" (Europa oder Deutschland): Jahresmittel ohne 29. Februar,
-laufende Zeiträume in °C hochgerechnet. DEUTSCHLAND ist nur bei Deutschland wahr.
+laufende Zeiträume gemessen (nichts hochgerechnet). DEUTSCHLAND ist nur bei Deutschland wahr.
 BEZUGSREIHE: Tageswerte mit fertiger Abweichung zum gewählten Bezug (Europa, Deutschland und
 Global mit 1961-1990 bzw. 1991-2020) - kein eigener Download, keine Umrechnung auf 1850-1900.
 GLOBALBEZUG ist nur bei Global mit 1961-1990 oder 1991-2020 wahr.
@@ -115,33 +115,21 @@ def ohne_schalttag(df):
 
 
 def temp_info(tabelle, jahr, unvollstaendig):
-    """Temperatur für den Info-Kasten. Europa, laufender Zeitraum: Der bisherige Mittelwert hängt
-    stark von der Jahreszeit ab (Jan.-Okt. ist viel wärmer als das ganze Jahr). Deshalb wird er
-    über die bisherige Abweichung aufs ganze Jahr hochgerechnet: Abweichung + mittlerer Abstand
-    Temperatur - Abweichung der vollständigen Zeiträume."""
-    z = tabelle.loc[jahr]
-    if not (EUROPA and unvollstaendig):
-        return f"{dz(z['temp'], '.2f')} °C"
-    voll = tabelle.drop(jahr)
-    abstand = float((voll["temp"] - voll["anomaly"]).median())
-    return f"≈ {dz(z['anomaly'] + abstand, '.2f')} °C (hochgerechnet)"
+    """Temperatur für den Info-Kasten - immer der gemessene Mittelwert, auch im laufenden Zeitraum
+    (nichts hochgerechnet; dazu steht in der Grafik "bis ...")."""
+    return f"{dz(tabelle.loc[jahr]['temp'], '.2f')} °C"
 
 
 def temp_hover(tabelle, jahr, laufend_jahr):
-    """Temperatur für die Maus-Anzeige der Webseite; Europa, laufender Zeitraum: hochgerechnet
-    (ca=True, die Webseite zeigt dann "≈")."""
-    z = tabelle.loc[jahr]
-    if EUROPA and laufend_jahr is not None and jahr == laufend_jahr:
-        voll = tabelle.drop(jahr)
-        abstand = float((voll["temp"] - voll["anomaly"]).median())
-        return dict(temp=round(float(z["anomaly"] + abstand), 3), ca=True)
-    return dict(temp=round(float(z["temp"]), 3))
+    """Temperatur für die Maus-Anzeige der Webseite - gemessen, nicht hochgerechnet."""
+    return dict(temp=round(float(tabelle.loc[jahr]["temp"]), 3))
 
 
 def vorindustriell(datei):
-    """Global mit Bezug: wie weit das Klimamittel über 1850-1900 liegt (steht im Kopf der Tagesdatei,
+    """Global und Europa mit Bezug 1961-1990/1991-2020: wie weit das Klimamittel über 1850-1900 liegt (steht im Kopf der Tagesdatei,
     '# vorindustriell=0.358'); sonst None."""
-    if not GLOBALBEZUG or not os.path.exists(datei):
+    europabezug = EUROPA and not DEUTSCHLAND and BEZUG != "1850-1900"
+    if not (GLOBALBEZUG or europabezug) or not os.path.exists(datei):
         return None
     with open(datei, encoding="utf-8") as f:
         for zeile in f:
