@@ -1083,7 +1083,7 @@
         return;
       }
       tipp.innerHTML = `${b.label} (${b.laufend ? "bisher " : ""}Rang ${b.rang})<br>` +
-                       (b.temp === null || b.temp === undefined ? k(b.abw) : `${b.ca ? "≈ " : ""}${grad(b.temp)} | ${k(b.abw)}`);   // ≈: laufendes Jahr, aufs ganze Jahr umgerechnet      // "bisher" zeigt das laufende Jahr an
+                       (b.temp === null || b.temp === undefined ? k(b.abw) : `${grad(b.temp)} | ${k(b.abw)}`);   // ≈: laufendes Jahr, aufs ganze Jahr umgerechnet      // "bisher" zeigt das laufende Jahr an
       tipp.style.display = "block";
     }
     // Fester Kasten zu breit (Vergleich am Handy)? Dann Schrift so weit verkleinern, dass er passt
@@ -1232,13 +1232,7 @@
   // Steht "bis 16. Okt." in der ersten Kachel? Nur wenn sie die Mitteltemperatur des laufenden Zeitraums zeigt
   const bisVorn = () => istEuropa() || Q().absolut !== false;
   function ersteKachel(aktuell, volle, titel, zusatz, bezeichnung, anzahl) {
-    // Europa, laufender Zeitraum: der bisherige Mittelwert hängt stark von der Jahreszeit ab -> über die
-    // bisherige Abweichung aufs ganze Jahr bzw. den ganzen Zeitraum hochrechnen (wie in der Grafik)
-    if (istEuropa() && !volle.includes(aktuell) && volle.length) {
-      const d = volle.map(r => r.temp - r.abw).sort((a, b) => a - b);
-      const median = d.length % 2 ? d[(d.length - 1) / 2] : (d[d.length / 2 - 1] + d[d.length / 2]) / 2;
-      return kachel(titel, "≈ " + grad(aktuell.abw + median), zusatz + " · hochgerechnet", "", aktuell.jahr);
-    }
+    // laufender Zeitraum: gemessener Mittelwert bis zum letzten Tag (nichts hochgerechnet)
     if (Q().absolut !== false) return kachel(titel, grad(aktuell.temp), zusatz, "", aktuell.jahr);
     const vorher = [...volle].reverse().find(r => r.jahr < aktuell.jahr);
     if (!vorher) return "";
